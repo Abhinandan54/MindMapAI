@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+@{
+    var currentLang = MindMapAI.Services.TranslationService.NormalizeLang(Context.Request.Cookies["mindmap_lang"]);
+}
+<html lang="@currentLang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")Self-identifying Mental Health Status & Support | MindMapAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────────────────── -->
+<nav class="navbar">
+    <div class="nav-inner">
+        <a class="nav-brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-icon">🧠</span>
+            <span class="brand-name">MindMap<span class="brand-ai">AI</span></span>
+        </a>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle-cb" hidden>
+        <label for="nav-toggle" class="nav-hamburger" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </label>
+        <ul class="nav-links">
+            @{
+                string activeCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+            }
+            <li><a asp-controller="Home"       asp-action="Index" class="@(activeCtrl == "Home" ? "active" : "")" data-i18n="nav.home">Home</a></li>
+            <li><a asp-controller="Assessment" asp-action="Index" class="@(activeCtrl == "Assessment" ? "active" : "")" data-i18n="nav.assessment">Self-Assessment</a></li>
+            <li><a asp-controller="MindMap"    asp-action="Index" class="@(activeCtrl == "MindMap" ? "active" : "")" data-i18n="nav.mindmap">Mind Map</a></li>
+            <li><a asp-controller="Chat"       asp-action="Index" class="@(activeCtrl == "Chat" ? "active" : "")" data-i18n="nav.chat">AI Companion</a></li>
+            <li><a asp-controller="History"    asp-action="Index" class="@(activeCtrl == "History" ? "active" : "")" data-i18n="nav.history">History &amp; Trends</a></li>
+            <li><a asp-controller="Resources"  asp-action="Index" class="@(activeCtrl == "Resources" ? "active" : "")" data-i18n="nav.resources">Resources</a></li>
+            @if (User.IsInRole(AppRoles.Counselor))
+            {
+                <li><a asp-controller="Counselor" asp-action="Index" class="nav-role-link @(activeCtrl == "Counselor" ? "active" : "")" data-i18n="nav.counselor">Counselor Desk</a></li>
+            }
+            @if (User.IsInRole(AppRoles.Admin))
+            {
+                <li><a asp-controller="Admin" asp-action="Index" class="nav-role-link @(activeCtrl == "Admin" ? "active" : "")" data-i18n="nav.admin">Admin Panel</a></li>
+            }
+        </ul>
+        <div class="nav-auth">
+            <select id="langSelector" class="lang-select" aria-label="Language" title="Switch language">
+                <option value="en" selected="@(currentLang == "en")">🌐 English</option>
+                <option value="hi" selected="@(currentLang == "hi")">हिन्दी (Hindi)</option>
+                <option value="pa" selected="@(currentLang == "pa")">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="te" selected="@(currentLang == "te")">తెలుగు (Telugu)</option>
+                <option value="mr" selected="@(currentLang == "mr")">मराठी (Marathi)</option>
+                <option value="ml" selected="@(currentLang == "ml")">മലയാളം (Malayalam)</option>
+            </select>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? AppRoles.User;
+                <span class="nav-user-pill" title="Signed in account">
+                    <span class="role-pill role-pill--@role.ToLowerInvariant()">@role</span>
+                    <span class="nav-user-name">@(User.Identity?.Name)</span>
+                </span>
+                <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-secondary btn-sm" data-i18n="nav.logout">Log Out</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-ghost btn-sm" data-i18n="nav.login">Log In</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm" data-i18n="nav.signup">Sign Up</a>
+            }
+        </div>
+    </div>
+</nav>
+
+<!-- ── Page content ─────────────────────────────────────────────────────────── -->
+<main class="main-content">
+    @if (TempData["FlashMessage"] is string flash && !string.IsNullOrWhiteSpace(flash))
+    {
+        <div class="container" style="padding-top:16px;">
+            <div class="flash-msg flash-banner">✅ @flash</div>
+        </div>
+    }
+    @RenderBody()
+</main>
+
+<!-- ── Footer ───────────────────────────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="footer-inner">
+        <div style="margin-bottom: 14px;">
+            <p class="footer-brand" style="margin-bottom: 4px;">🧠 MindMap<strong>AI</strong></p>
+            <h4 style="color: var(--primary-lt); font-size: 1rem; font-weight: 600;">Self-identifying the mental health status and get guidance for support</h4>
+            <p style="font-size: .88rem; color: #94a3b8; max-width: 780px; margin: 8px auto 14px;">
+                Many individuals struggle to identify mental health issues on their own, leading to delayed intervention.
+                This project aims to develop a self-assessment tool that allows individuals to evaluate their mental health status
+                and receive personalized guidance and support resources for better well-being.
+            </p>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; font-size:.78rem;">
+                <span style="background:rgba(255,255,255,.08); padding:3px 10px; border-radius:12px; color:#cbd5e1;">C# & ASP.NET Core</span>
+                <span style="background:rgba(255,255,255,.08); padding:3px 10px; border-radius:12px; color:#cbd5e1;">Google Gemini AI</span>
+                <span style="background:rgba(255,255,255,.08); padding:3px 10px; border-radius:12px; color:#cbd5e1;">Interactive Concept Mind Map</span>
+                <span style="background:rgba(255,255,255,.08); padding:3px 10px; border-radius:12px; color:#cbd5e1;">Local Privacy Architecture</span>
+            </div>
+        </div>
+        <p class="footer-disclaimer" data-i18n="footer.disclaimer">
+            This tool is for educational &amp; informational purposes and is not a substitute for professional
+            medical diagnosis or therapy. If you are in crisis, please contact an emergency helpline immediately.
+        </p>
+        <p class="footer-crisis">
+            National Crisis Support: <strong>Tele-MANAS 14416 / 1800 891 4416</strong> &nbsp;|&nbsp;
+            <strong>iCall 9152987821</strong> &nbsp;|&nbsp;
+            <strong>AASRA 9820466627</strong> &nbsp;|&nbsp;
+            <a asp-controller="Resources" asp-action="Index">Full Resources Directory →</a>
+        </p>
+        <p class="footer-copy">&copy; @DateTime.Now.Year MindMapAI — Academic Project &nbsp;|&nbsp; <a asp-controller="Home" asp-action="Privacy" style="color:#94a3b8;">Privacy Policy</a></p>
+    </div>
+</footer>
+
+<!-- ── Scripts ───────────────────────────────────────────────────────────────── -->
+<script src="@Url.Action("I18nScript", "Home")" asp-append-version="true"></script>
+<script src="~/js/tts.js" asp-append-version="true"></script>
+<script src="~/js/i18n.js" asp-append-version="true"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

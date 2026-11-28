@@ -1,0 +1,60 @@
+@model MindMapAI.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Log In";
+}
+
+<section class="auth-page">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-icon">🔐</div>
+                <h1 data-i18n="auth.loginTitle">Welcome Back</h1>
+                <p data-i18n="auth.loginSub">Sign in to access your private assessment history, trends, and counselor support.</p>
+            </div>
+
+            <form asp-action="Login" method="post" class="auth-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
+
+                <div asp-validation-summary="ModelOnly" class="auth-validation-error"></div>
+
+                <div class="form-group">
+                    <label asp-for="Email">Email Address</label>
+                    <input asp-for="Email" class="form-control" placeholder="you@example.com" autocomplete="email" />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Password">Password</label>
+                    <input asp-for="Password" class="form-control" placeholder="Enter your password" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" data-i18n="auth.loginBtn">Log In →</button>
+            </form>
+
+            <div class="auth-footer-link">
+                Don't have an account? <a asp-action="Register">Create a free account</a>
+            </div>
+
+            <div class="demo-accounts-box">
+                <p class="demo-title">🎓 Demo Accounts (Quick Fill for Testing)</p>
+                <div class="demo-btn-row">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('student@mindmapai.local', 'Student@123')">👤 User</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('counselor@mindmapai.local', 'Counselor@123')">🩺 Counselor</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('admin@mindmapai.local', 'Admin@123')">⚙️ Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+function fillDemo(email, pwd) {
+    document.getElementById('Email').value = email;
+    document.getElementById('Password').value = pwd;
+}
+</script>
+}

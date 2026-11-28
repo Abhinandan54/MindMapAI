@@ -1,0 +1,20 @@
+# Visual Studio / .NET build outputs
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+publish/
+artifacts/
+
+# Local secrets & environment-specific configs
+appsettings.Development.json
+secrets.json
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini

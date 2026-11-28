@@ -1,0 +1,104 @@
+@model List<MindMapAI.Models.SupportResource>
+@{
+    ViewData["Title"] = "Resources";
+}
+
+<section class="resources-page">
+    <div class="container">
+
+        <div class="page-header">
+            <h1 data-i18n="res.title">🆘 Support Resources</h1>
+            <p data-i18n="res.sub">If you're struggling, help is available. You are not alone.</p>
+        </div>
+
+        <!-- Emergency banner -->
+        <div class="emergency-banner">
+            <div class="emergency-icon">🚨</div>
+            <div>
+                <strong data-i18n="res.emergTitle">In immediate danger?</strong>
+                <p data-i18n="res.emergDesc">Call 112 (India emergency) or go to your nearest emergency department immediately.</p>
+            </div>
+        </div>
+
+        <!-- Crisis helplines -->
+        <h2 class="resources-section-title" data-i18n="res.helplinesTitle">📞 Crisis Helplines</h2>
+        <div class="helplines-grid">
+            @foreach (var item in Model)
+            {
+                string c = item.Contact.Trim();
+                bool isUrl = c.Contains('.') && !c.Any(char.IsWhiteSpace);
+                string firstPhone = new string(c.Split('/')[0].Where(ch => char.IsDigit(ch) || ch == '+').ToArray());
+                <div class="helpline-card @(item.IsFeatured ? "helpline-card--featured" : "")">
+                    <div class="helpline-name">@item.Name</div>
+                    <div class="helpline-number">
+                        @if (isUrl)
+                        {
+                            var href = c.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? c : $"https://{c}";
+                            <a href="@href" target="_blank" rel="noopener noreferrer">@item.Contact ↗</a>
+                        }
+                        else if (firstPhone.Length >= 3)
+                        {
+                            <a href="tel:@firstPhone">@item.Contact</a>
+                        }
+                        else
+                        {
+                            @item.Contact
+                        }
+                    </div>
+                    <div class="helpline-desc">@item.Description</div>
+                    <div class="helpline-country">@item.Country</div>
+                </div>
+            }
+        </div>
+
+        <!-- Self-care tips -->
+        <h2 class="resources-section-title" data-i18n="res.selfCareTitle">🌱 Self-Care Strategies</h2>
+        <div class="tips-grid">
+            @{
+                var tips = new[]
+                {
+                    ("😴", "Sleep schedule",    "Same bedtime and wake-up time every day, even weekends."),
+                    ("🚶", "Move daily",         "A 20-minute walk improves mood and reduces cortisol."),
+                    ("🥗", "Nourish yourself",   "Regular balanced meals stabilise blood sugar and mood."),
+                    ("🌬️", "Box breathing",      "In 4s, hold 4s, out 4s, hold 4s — repeat 4 times."),
+                    ("📱", "Connect",             "Message or meet one supportive person each day."),
+                    ("📵", "Limit screens",       "Set a 20-min cap on passive social media scrolling."),
+                    ("📓", "Gratitude journal",  "Write three things you're grateful for before bed."),
+                    ("🎯", "5-4-3-2-1 grounding","Name 5 things you see, 4 hear, 3 touch, 2 smell, 1 taste."),
+                };
+            }
+            @foreach (var (icon, title, desc) in tips)
+            {
+                <div class="tip-card">
+                    <div class="tip-icon">@icon</div>
+                    <h4>@title</h4>
+                    <p>@desc</p>
+                </div>
+            }
+        </div>
+
+        <!-- When to seek help -->
+        <h2 class="resources-section-title" data-i18n="res.seekHelpTitle">🩺 When to Seek Professional Help</h2>
+        <div class="seek-help-card">
+            <p data-i18n="res.seekHelpIntro">Consider booking an appointment with a counsellor or doctor if you experience:</p>
+            <ul>
+                <li>Sadness, emptiness, or anxiety lasting more than two weeks</li>
+                <li>Loss of interest in activities you normally enjoy</li>
+                <li>Significant changes in sleep, appetite, or energy</li>
+                <li>Difficulty functioning at school, work, or in relationships</li>
+                <li>Increased use of alcohol or substances to cope</li>
+                <li>Thoughts of harming yourself or feeling you'd be better off not being here</li>
+            </ul>
+            <p class="seek-help-cta">Remember: <strong>asking for help is a sign of strength</strong>, not weakness.</p>
+        </div>
+
+        <div class="resources-chat-cta">
+            <div>
+                <h3 data-i18n="res.ctaTitle">Not sure where to start?</h3>
+                <p data-i18n="res.ctaSub">Talk to MindMapAI right now — available 24/7, completely private.</p>
+            </div>
+            <a asp-controller="Chat" asp-action="Index" class="btn btn-primary" data-i18n="res.ctaBtn">💬 Open AI Chat</a>
+        </div>
+
+    </div>
+</section>

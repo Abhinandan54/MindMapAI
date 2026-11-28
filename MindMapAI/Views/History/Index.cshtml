@@ -1,0 +1,241 @@
+@using MindMapAI.Models
+@model List<MindMapAI.Models.HistorySession>
+@{
+    ViewData["Title"] = "History";
+    string trend = ViewBag.TrendAnalysis ?? "";
+    var referrals = ViewBag.Referrals as List<MindMapAI.Models.CounselorReferral> ?? new();
+}
+
+<section class="history-page">
+    <div class="container">
+
+        <div class="page-header">
+            <h1 data-i18n="hist.title">📈 My Assessment History</h1>
+            <p>Private assessments saved for your account (@User.Identity?.Name).</p>
+        </div>
+
+        @if (TempData["HistoryMessage"] is string histMsg && !string.IsNullOrWhiteSpace(histMsg))
+        {
+            <div class="flash-msg flash-banner" style="margin-bottom:20px;">✅ @histMsg</div>
+        }
+
+        @if (!string.IsNullOrEmpty(trend) && Model.Count >= 2)
+        {
+            <div class="ai-trend-card">
+                <div class="ai-trend-label" data-i18n="hist.trendLabel">🤖 MindMapAI Trend Analysis</div>
+                <p>@trend</p>
+            </div>
+        }
+
+        @if (Model.Count >= 2)
+        {
+            var chronological = Model.OrderBy(s => s.Timestamp).ToList();
+            double svgW = 760, svgH = 210, padL = 46, padR = 24, padT = 20, padB = 34;
+            double plotW = svgW - padL - padR;
+            double plotH = svgH - padT - padB;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var pointsList = new List<string>();
+            for (int i = 0; i < chronological.Count; i++)
+            {
+                double x = chronological.Count == 1 ? padL + plotW / 2 : padL + (i * plotW / (chronological.Count - 1));
+                double pct = Math.Clamp(chronological[i].OverallPercentage, 0, 100);
+                double y = padT + plotH * (1.0 - pct / 100.0);
+                pointsList.Add($"{x.ToString("0.##", inv)},{y.ToString("0.##", inv)}");
+            }
+            <div class="trend-chart-card">
+                <div class="trend-chart-header">
+                    <div>
+                        <span class="ai-trend-label" data-i18n="hist.chartTitle">📊 Longitudinal Distress Trend</span>
+                        <p style="font-size:.82rem; color:var(--text-3); margin:2px 0 0;" data-i18n="hist.chartSub">Lower percentage indicates lower distress across sessions.</p>
+                    </div>
+                </div>
+                <svg viewBox="0 0 760 210" class="trend-svg" role="img" aria-label="Assessment score trend chart">
+                    @foreach (int tick in new[] { 0, 25, 50, 75, 100 })
+                    {
+                        double ty = padT + plotH * (1.0 - tick / 100.0);
+                        string tyStr = ty.ToString("0.##", inv);
+                        <line x1="@padL" y1="@tyStr" x2="@(svgW - padR)" y2="@tyStr" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                        @Html.Raw($"<text x=\"{(padL - 8).ToString("0.##", inv)}\" y=\"{(ty + 4).ToString("0.##", inv)}\" text-anchor=\"end\" font-size=\"11\" fill=\"#94a3b8\">{tick}%</text>")
+                    }
+                    <polyline fill="none" stroke="#4f8f9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                              points="@string.Join(" ", pointsList)" />
+                    @for (int i = 0; i < chronological.Count; i++)
+                    {
+                        var s = chronological[i];
+                        double x = chronological.Count == 1 ? padL + plotW / 2 : padL + (i * plotW / (chronological.Count - 1));
+                        double pct = Math.Clamp(s.OverallPercentage, 0, 100);
+                        double y = padT + plotH * (1.0 - pct / 100.0);
+                        string xs = x.ToString("0.##", inv);
+                        string ys = y.ToString("0.##", inv);
+                        <g>
+                            <circle cx="@xs" cy="@ys" r="6" fill="@s.OverallSeverity.ColorHex()" stroke="#ffffff" stroke-width="2">
+                                <title>@s.Timestamp.ToString("dd MMM yyyy"): @s.OverallSeverity.Label() (@s.OverallPercentage.ToString("0.#")%)</title>
+                            </circle>
+                            @Html.Raw($"<text x=\"{xs}\" y=\"{(svgH - 10).ToString("0.##", inv)}\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#64748b\">{System.Net.WebUtility.HtmlEncode(s.Timestamp.ToString("dd MMM"))}</text>")
+                        </g>
+                    }
+                </svg>
+            </div>
+        }
+
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <h2 data-i18n="hist.emptyTitle">No assessments yet</h2>
+                <p data-i18n="hist.emptySub">Take your first assessment to start tracking your mental health journey.</p>
+                <a asp-controller="Assessment" asp-action="Index" class="btn btn-primary" data-i18n="hist.emptyBtn">Start Assessment</a>
+            </div>
+        }
+        else
+        {
+            <div class="history-actions">
+                <span class="history-count">@Model.Count assessment@(Model.Count == 1 ? "" : "s")</span>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()" data-i18n="hist.printBtn">🖨️ Print / Save PDF</button>
+                    <form asp-action="Clear" method="post"
+                          onsubmit="return confirm('Delete all history? This cannot be undone.')">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger-ghost btn-sm" data-i18n="hist.clearBtn">🗑️ Clear All</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="history-grid">
+                @foreach (var session in Model)
+                {
+                    <div class="history-card">
+                        <div class="history-card-top" style="border-left: 4px solid @session.OverallSeverity.ColorHex()">
+                            <div>
+                                <div class="history-date">@session.Timestamp.ToString("dd MMM yyyy, h:mm tt")</div>
+                                @if (!string.IsNullOrEmpty(session.Focus))
+                                {
+                                    <div style="font-size:.75rem; font-weight:600; color:var(--primary); margin:2px 0;">🎯 @session.Focus</div>
+                                }
+                                <div class="history-severity" style="color:@session.OverallSeverity.ColorHex()">
+                                    @session.OverallSeverity.Label()
+                                </div>
+                                <div class="history-score">
+                                    @session.TotalScore / @session.MaxPossibleScore &nbsp;•&nbsp; @session.OverallPercentage.ToString("0.#")%
+                                </div>
+                            </div>
+                            @if (session.SafetyFlagTriggered)
+                            {
+                                <span class="safety-badge" title="Safety concern flagged">⚠️</span>
+                            }
+                        </div>
+
+                        @{
+                            var coreCats = session.Categories.Take(3).ToList();
+                            var deepCats = session.Categories.Skip(3).ToList();
+                            var invCulture = System.Globalization.CultureInfo.InvariantCulture;
+                        }
+                        <div class="history-cats">
+                            @foreach (var cat in coreCats)
+                            {
+                                <div class="history-cat-row">
+                                    <span class="history-cat-icon">@cat.SafeIcon()</span>
+                                    <span class="history-cat-name">@cat.CategoryName</span>
+                                    <div class="history-mini-bar-wrap">
+                                        <div class="history-mini-bar"
+                                             style="width:@cat.Percentage.ToString(invCulture)%; background:@cat.Severity.ColorHex()"></div>
+                                    </div>
+                                    <span class="history-cat-pct">@cat.Percentage.ToString("0.#")%</span>
+                                </div>
+                            }
+
+                            @if (deepCats.Count > 0)
+                            {
+                                <details class="history-deepdive">
+                                    <summary>🔍 +@deepCats.Count Personalized Deep-Dive Areas</summary>
+                                    <div class="history-deepdive-list">
+                                        @foreach (var cat in deepCats)
+                                        {
+                                            <div class="history-cat-row">
+                                                <span class="history-cat-icon">@cat.SafeIcon()</span>
+                                                <span class="history-cat-name">@cat.CategoryName</span>
+                                                <div class="history-mini-bar-wrap">
+                                                    <div class="history-mini-bar"
+                                                         style="width:@cat.Percentage.ToString(invCulture)%; background:@cat.Severity.ColorHex()"></div>
+                                                </div>
+                                                <span class="history-cat-pct">@cat.Percentage.ToString("0.#")%</span>
+                                            </div>
+                                        }
+                                    </div>
+                                </details>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(session.AiInsight))
+                        {
+                            <div class="history-ai-insight">
+                                <span class="history-ai-label">🤖 AI</span>
+                                <p>@session.AiInsight</p>
+                            </div>
+                        }
+
+                        <div class="history-card-actions" style="justify-content:space-between; align-items:flex-start; gap:8px;">
+                            <details class="counselor-share-box">
+                                <summary class="btn btn-ghost btn-sm" data-i18n="hist.askCounselor">🩺 Ask Counselor</summary>
+                                <form asp-action="RequestCounselor" method="post" style="margin-top:10px;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="sessionId" value="@session.Id" />
+                                    <textarea name="userNote" class="form-control" rows="2" placeholder="Optional note for the counselor..." maxlength="500" style="margin-bottom:8px; font-size:.82rem;"></textarea>
+                                    <label style="display:flex; gap:6px; align-items:flex-start; font-size:.78rem; color:var(--text-2); margin-bottom:8px; cursor:pointer;">
+                                        <input type="checkbox" name="consentGiven" value="true" required style="margin-top:3px;" />
+                                        <span>I give permission to share this assessment summary with a counselor.</span>
+                                    </label>
+                                    <button type="submit" class="btn btn-primary btn-sm">Share &amp; Request Guidance</button>
+                                </form>
+                            </details>
+                            <form asp-action="Delete" asp-route-id="@session.Id" method="post"
+                                  onsubmit="return confirm('Delete this assessment?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-icon-delete" title="Delete">🗑️</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (referrals.Count > 0)
+        {
+            <div style="margin-top:40px;">
+                <h2 style="margin-bottom:16px;">💬 My Counselor Guidance Requests</h2>
+                <div class="referrals-list">
+                    @foreach (var r in referrals)
+                    {
+                        <div class="referral-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <div>
+                                    <strong>Shared on @r.RequestedAt.ToString("dd MMM yyyy, h:mm tt")</strong>
+                                    <span style="margin-left:8px; color:@r.OverallSeverity.ColorHex(); font-weight:600;">@r.OverallSeverity.Label()</span>
+                                </div>
+                                <span class="status-pill status-pill--@r.Status.ToLowerInvariant()">@r.Status</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(r.UserNote))
+                            {
+                                <p style="font-size:.86rem; color:var(--text-2); margin-top:8px;"><strong>Your note:</strong> @r.UserNote</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(r.CounselorNote))
+                            {
+                                <div class="counselor-reply-box">
+                                    <strong>🩺 Guidance from @(r.CounselorName ?? "Counselor"):</strong>
+                                    <p style="margin:4px 0 0;">@r.CounselorNote</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="history-cta">
+            <a asp-controller="Assessment" asp-action="Index" class="btn btn-primary" data-i18n="hist.takeNew">
+                + Take New Assessment
+            </a>
+        </div>
+
+    </div>
+</section>

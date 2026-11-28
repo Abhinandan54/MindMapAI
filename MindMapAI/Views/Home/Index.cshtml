@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- ── Hero ─────────────────────────────────────────────────────────────────── -->
+<section class="hero">
+    <div class="hero-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+    <div class="hero-content">
+        <div class="hero-badge" data-i18n="home.badge">🎓 College Project • Mental Health Self-Identification & Support</div>
+        <h1 class="hero-title" style="font-size: 2.3rem; line-height: 1.2; margin-bottom: 16px;">
+            <span data-i18n="home.title1">Self-identifying the mental health status.</span><br>
+            <span class="gradient-text" data-i18n="home.title2">Get guidance for support.</span>
+        </h1>
+        <p class="hero-sub" style="font-size: 1.05rem; line-height: 1.6; max-width: 650px;" data-i18n="home.sub">
+            Many individuals struggle to identify mental health issues on their own, leading to delayed intervention.
+            This project aims to develop a self-assessment tool that allows individuals to evaluate their mental health status
+            and receive personalized guidance and support resources for better well-being.
+        </p>
+        <div class="hero-actions" style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px;">
+            <a asp-controller="Assessment" asp-action="Index" class="btn btn-primary btn-lg" data-i18n="home.btnStart">
+                Start Self-Assessment →
+            </a>
+            <a asp-controller="MindMap" asp-action="Index" class="btn btn-secondary btn-lg" data-i18n="home.btnMindMap">
+                🗺️ Interactive Mind Map
+            </a>
+            <a asp-controller="Chat" asp-action="Index" class="btn btn-ghost btn-lg" data-i18n="home.btnChat">
+                💬 AI Companion
+            </a>
+        </div>
+        @if (ViewBag.TotalAssessments > 0)
+        {
+            <div class="hero-stat-pill" style="margin-top: 18px;">
+                ✅ You've completed <strong>@ViewBag.TotalAssessments</strong>
+                assessment@(ViewBag.TotalAssessments == 1 ? "" : "s") —
+                <a asp-controller="MindMap" asp-action="Index">view your Mind Map →</a>
+            </div>
+        }
+    </div>
+    <div class="hero-graphic">
+        <div class="brain-card" style="padding: 28px;">
+            <div class="brain-emoji">🧠</div>
+            <div class="brain-label" style="font-weight: 700; font-size: 1.1rem;">MindMapAI</div>
+            <div style="font-size: .8rem; color: var(--text-2); margin-top: 4px;">Self-Identification & Support</div>
+            <div class="brain-dots" style="margin-top: 12px;">
+                <span class="dot dot-green" title="Wellbeing"></span>
+                <span class="dot dot-yellow" title="Awareness"></span>
+                <span class="dot dot-blue" title="Guidance"></span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Project Overview & Problem Statement ──────────────────────────────────── -->
+<section style="background: var(--surface); padding: 50px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="container">
+        <div style="text-align: center; max-width: 800px; margin: 0 auto 36px;">
+            <span style="font-size: .85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .05em;" data-i18n="home.objEyebrow">Project Objective & Architecture</span>
+            <h2 style="font-size: 1.8rem; margin: 8px 0;" data-i18n="home.objTitle">Bridging the Early Intervention Gap</h2>
+            <p style="color: var(--text-2); font-size: .98rem;" data-i18n="home.objSub">
+                A comprehensive, privacy-first web platform combining psychometric self-assessment,
+                interactive mind map modeling, and intelligent support guidance.
+            </p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+            <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
+                <div style="font-size: 1.8rem; margin-bottom: 10px;">⚠️</div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 8px;" data-i18n="home.probTitle">The Problem</h3>
+                <p style="color: var(--text-2); font-size: .92rem; line-height: 1.55;" data-i18n="home.probDesc">
+                    Subtle symptoms of anxiety, burnout, or depressive states are frequently dismissed or misjudged,
+                    postponing professional consultation until distress reaches critical thresholds.
+                </p>
+            </div>
+
+            <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
+                <div style="font-size: 1.8rem; margin-bottom: 10px;">📊</div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 8px;" data-i18n="home.adaptTitle">Adaptive Self-Identification</h3>
+                <p style="color: var(--text-2); font-size: .92rem; line-height: 1.55;" data-i18n="home.adaptDesc">
+                    Phase 1 baseline screening (standardized PHQ-9, GAD-7, and PSS-10 clinical scales) followed by AI-synthesized deep-dive questions
+                    tailored specifically to your answers, powered by C# &amp; .NET with Google Gemini AI.
+                </p>
+            </div>
+
+            <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
+                <div style="font-size: 1.8rem; margin-bottom: 10px;">🗺️</div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 8px;" data-i18n="home.mapTitle">Personalized Mind Map & Support</h3>
+                <p style="color: var(--text-2); font-size: .92rem; line-height: 1.55;" data-i18n="home.mapDesc">
+                    Transforms numerical scores into an interactive mental wellness mind map, pairing each identified symptom
+                    with tailored coping exercises, AI insights, and 24/7 emergency helplines.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Feature cards ─────────────────────────────────────────────────────────── -->
+<section class="features">
+    <div class="container">
+        <h2 class="section-title" data-i18n="home.capTitle">Core System Capabilities</h2>
+        <div class="features-grid">
+
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3 data-i18n="home.cap1Title">Adaptive AI Assessment</h3>
+                <p data-i18n="home.cap1Desc">26 baseline screening questions (PHQ-9, GAD-7, PSS-10) followed by 25–30 unique, AI-generated questions tailored dynamically to your responses, with automated safety trigger checks.</p>
+                <a asp-controller="Assessment" asp-action="Index" class="feature-link" data-i18n="home.cap1Link">Start Assessment →</a>
+            </div>
+
+            <div class="feature-card feature-card--highlight">
+                <div class="feature-icon">🗺️</div>
+                <h3 data-i18n="home.cap2Title">Interactive Concept Mind Map</h3>
+                <p data-i18n="home.cap2Desc">Interactive graph linking self-identified psychological indicators on the left with personalized coping strategies and emergency helplines on the right.</p>
+                <a asp-controller="MindMap" asp-action="Index" class="feature-link" data-i18n="home.cap2Link">Open Mind Map →</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3 data-i18n="home.cap3Title">AI Insights & Coping</h3>
+                <p data-i18n="home.cap3Desc">Analyzes your answers and generates human-like empathetic guidance, identifying high-priority areas and recommending evidence-based coping tools.</p>
+                <a asp-controller="Chat" asp-action="Index" class="feature-link" data-i18n="home.cap3Link">Chat with AI Companion →</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3 data-i18n="home.cap4Title">Longitudinal Trends</h3>
+                <p data-i18n="home.cap4Desc">Track your score evolution across assessments. MindMapAI analyzes whether indicators are improving, stable, or requiring prompt clinical attention.</p>
+                <a asp-controller="History" asp-action="Index" class="feature-link" data-i18n="home.cap4Link">View History &amp; Trends →</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🆘</div>
+                <h3 data-i18n="home.cap5Title">Support & Helplines</h3>
+                <p data-i18n="home.cap5Desc">Instant access to Tele-MANAS (14416 / 1800 891 4416), iCall, AASRA, self-care routines, and guidance on when to seek professional medical therapy.</p>
+                <a asp-controller="Resources" asp-action="Index" class="feature-link" data-i18n="home.cap5Link">Support Resources →</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3 data-i18n="home.cap6Title">Private & Device-Local</h3>
+                <p data-i18n="home.cap6Desc">Your responses remain strictly on your local machine. No external tracking, no login credentials required, completely confidential.</p>
+                <span class="feature-link" style="cursor:default" data-i18n="home.cap6Badge">Confidential &amp; Local</span>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ── How it works ───────────────────────────────────────────────────────────── -->
+<section class="how-it-works">
+    <div class="container">
+        <h2 class="section-title" data-i18n="home.howTitle">The Self-Identification Pathway</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num">1</div>
+                <h4 data-i18n="home.step1Title">Complete Assessment</h4>
+                <p data-i18n="home.step1Desc">Answer 26 baseline questions plus personalized AI follow-up questions across mood, anxiety, stress, and resilience.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <h4 data-i18n="home.step2Title">Identify Status</h4>
+                <p data-i18n="home.step2Desc">Backend algorithms compute severity bands and flag potential safety considerations.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <h4 data-i18n="home.step3Title">Generate Mind Map</h4>
+                <p data-i18n="home.step3Desc">Visualize the concept map linking your symptoms to tailored coping mechanisms.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step">
+                <div class="step-num">4</div>
+                <h4 data-i18n="home.step4Title">Receive Guidance & Support</h4>
+                <p data-i18n="home.step4Desc">Actionable daily self-care techniques, AI companion conversations, and 24/7 helplines.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Disclaimer ─────────────────────────────────────────────────────────────── -->
+<section class="disclaimer-banner">
+    <div class="container">
+        <p data-i18n="home.disclaimer">⚠️ Important Medical Disclaimer: MindMapAI is an academic educational screening platform and is not a clinical diagnostic instrument. If you are experiencing thoughts of self-harm or severe emotional crisis, please contact emergency services (112) or call Tele-MANAS (14416) / AASRA (9820466627) immediately.</p>
+    </div>
+</section>

@@ -1,0 +1,204 @@
+@model MindMapAI.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Panel";
+}
+
+<section class="admin-page">
+    <div class="container">
+        <div class="page-header">
+            <h1>⚙️ Admin Panel</h1>
+            <p>Privacy-first platform management: view anonymized aggregate statistics, update helplines, and manage user roles.</p>
+        </div>
+
+        @if (TempData["AdminMessage"] is string msg && !string.IsNullOrWhiteSpace(msg))
+        {
+            <div class="flash-msg flash-banner" style="margin-bottom:20px;">ℹ️ @msg</div>
+        }
+
+        <!-- Anonymized Stats -->
+        <div class="admin-stats-grid">
+            <div class="admin-stat-card">
+                <div class="admin-stat-num">@Model.TotalUsers</div>
+                <div class="admin-stat-label">Registered Accounts</div>
+            </div>
+            <div class="admin-stat-card">
+                <div class="admin-stat-num">@Model.TotalAssessments</div>
+                <div class="admin-stat-label">Assessments Completed</div>
+            </div>
+            <div class="admin-stat-card">
+                <div class="admin-stat-num" style="color:var(--danger);">@Model.SafetyFlagCount</div>
+                <div class="admin-stat-label">Safety Flags Triggered</div>
+            </div>
+            <div class="admin-stat-card">
+                <div class="admin-stat-num" style="color:var(--warning);">@Model.PendingReferrals</div>
+                <div class="admin-stat-label">Pending Counselor Requests</div>
+            </div>
+        </div>
+
+        <!-- Anonymized Severity Distribution -->
+        <div class="admin-section-card">
+            <h2>📊 Anonymized Severity Distribution</h2>
+            <p class="admin-sub">Aggregate counts only — individual user answers and chat messages are kept strictly private.</p>
+            <div class="severity-bars-grid">
+                @foreach (var kv in Model.SeverityBreakdown)
+                {
+                    double pct = Model.TotalAssessments == 0 ? 0 : Math.Round(kv.Value * 100.0 / Model.TotalAssessments, 1);
+                    <div class="history-cat-row">
+                        <span class="history-cat-name" style="width:150px; font-weight:600;">@kv.Key.Label()</span>
+                        <div class="history-mini-bar-wrap">
+                            <div class="history-mini-bar" style="width:@pct.ToString(System.Globalization.CultureInfo.InvariantCulture)%; background:@kv.Key.ColorHex()"></div>
+                        </div>
+                        <span class="history-cat-pct" style="width:85px;">@kv.Value (@pct%)</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Manage Support Resources -->
+        <div class="admin-section-card">
+            <h2>📞 Manage Support Resources &amp; Helplines</h2>
+            <p class="admin-sub">Changes appear immediately on the public Support Resources page.</p>
+
+            <form asp-action="AddResource" method="post" class="admin-inline-form">
+                @Html.AntiForgeryToken()
+                <input type="text" name="Name" class="form-control" placeholder="Helpline name (e.g., Campus Counseling)" required maxlength="100" />
+                <input type="text" name="Contact" class="form-control" placeholder="Phone / URL" required maxlength="80" />
+                <input type="text" name="Country" class="form-control" placeholder="Region (e.g., 🇮🇳 India)" value="🇮🇳 India" required maxlength="60" />
+                <input type="text" name="Description" class="form-control" placeholder="Short description & hours" required maxlength="300" style="grid-column: span 2;" />
+                <label style="display:flex; align-items:center; gap:6px; font-size:.86rem;">
+                    <input type="checkbox" name="IsFeatured" value="true" /> Featured
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">+ Add Resource</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Region</th>
+                            <th>Description</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Resources)
+                        {
+                            <tr>
+                                <td><strong>@r.Name</strong> @(r.IsFeatured ? "⭐" : "")</td>
+                                <td><code>@r.Contact</code></td>
+                                <td>@r.Country</td>
+                                <td>@r.Description</td>
+                                <td style="text-align:right;">
+                                    <form asp-action="DeleteResource" method="post" onsubmit="return confirm('Remove this resource?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Manage Users -->
+        <div class="admin-section-card">
+            <h2>👥 Manage User Accounts &amp; Counselor Approvals</h2>
+            <p class="admin-sub">Users can sign up freely. Counselor sign-ups require Admin approval, or you can create an active Counselor directly below.</p>
+
+            @{
+                var pendingCounselors = Model.Users.Where(u => u.Role == AppRoles.Counselor && !u.IsActive).ToList();
+            }
+            @if (pendingCounselors.Count > 0)
+            {
+                <div class="pending-approval-banner">
+                    <strong>🩺 Pending Counselor Approval Requests (@pendingCounselors.Count)</strong>
+                    <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                        @foreach (var p in pendingCounselors)
+                        {
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#fff; padding:10px 14px; border-radius:8px; border:1px solid #fde68a;">
+                                <div>
+                                    <strong>@p.FullName</strong> <span style="color:var(--text-3); font-size:.85rem;">(@p.Email)</span>
+                                    <span style="font-size:.78rem; color:var(--text-3); margin-left:6px;">Requested @p.CreatedAt.ToString("dd MMM yyyy")</span>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <form asp-action="ToggleUserActive" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@p.Id" />
+                                        <button type="submit" class="btn btn-primary btn-sm">✅ Approve Counselor</button>
+                                    </form>
+                                    <form asp-action="RejectUser" method="post" onsubmit="return confirm('Reject and remove this counselor request?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@p.Id" />
+                                        <button type="submit" class="btn btn-danger-ghost btn-sm">✖ Reject</button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <form asp-action="CreateCounselor" method="post" class="admin-inline-form">
+                @Html.AntiForgeryToken()
+                <input type="text" name="fullName" class="form-control" placeholder="Counselor full name" required maxlength="80" />
+                <input type="email" name="email" class="form-control" placeholder="Counselor email" required maxlength="120" />
+                <input type="password" name="password" class="form-control" placeholder="Temp password (6+ chars)" required minlength="6" maxlength="100" />
+                <button type="submit" class="btn btn-primary btn-sm">+ Create Counselor</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model.Users)
+                        {
+                            <tr>
+                                <td><strong>@u.FullName</strong></td>
+                                <td>@u.Email</td>
+                                <td>
+                                    <form asp-action="UpdateUserRole" method="post" style="display:flex; gap:6px; align-items:center;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <select name="role" class="form-control form-control-sm">
+                                            @foreach (var roleName in AppRoles.All)
+                                            {
+                                                <option value="@roleName" selected="@(u.Role == roleName)">@roleName</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span class="badge @(u.IsActive ? "badge-minimal" : (u.Role == AppRoles.Counselor ? "badge-moderate" : "badge-severe"))" style="padding:3px 10px; border-radius:12px; font-size:.78rem; font-weight:600;">
+                                        @(u.IsActive ? "Active" : (u.Role == AppRoles.Counselor ? "Pending Approval" : "Inactive"))
+                                    </span>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleUserActive" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <button type="submit" class="btn btn-ghost btn-sm">
+                                            @(u.IsActive ? "Deactivate" : (u.Role == AppRoles.Counselor ? "Approve / Activate" : "Activate"))
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>

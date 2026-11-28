@@ -1,0 +1,420 @@
+@{
+    ViewData["Title"] = "AI Chat";
+    var latestAssessment = ViewBag.LatestAssessment as MindMapAI.Models.HistorySession;
+}
+
+<section class="chat-page">
+    <div class="chat-layout">
+
+        <!-- Sidebar -->
+        <aside class="chat-sidebar">
+            <div class="chat-sidebar-header">
+                <div class="ai-avatar-large">🧠</div>
+                <h2>MindMapAI</h2>
+                <p data-i18n="chat.subtitle">Your mental wellness companion</p>
+                <span class="online-badge" id="statusBadge">● Connecting…</span>
+            </div>
+            @if (latestAssessment != null)
+            {
+                <label class="chat-context-toggle" title="Let MindMapAI tailor replies using your latest self-assessment">
+                    <input type="checkbox" id="includeContextCb" checked />
+                    <span>
+                        <strong data-i18n="chat.useContext">Use latest assessment</strong>
+                        <small>@latestAssessment.OverallSeverity.Label() (@latestAssessment.OverallPercentage.ToString("0.#")%)</small>
+                    </span>
+                </label>
+            }
+            <div class="chat-quick-prompts">
+                <p class="sidebar-label" data-i18n="chat.quickPrompts">Quick prompts</p>
+                @if (latestAssessment != null)
+                {
+                    <button class="quick-prompt" data-i18n="chat.qpDetail" data-msg="Please give me a detailed breakdown of my latest assessment across every category, explain what the scores mean, and suggest a step-by-step action plan.">📋 Detailed assessment breakdown</button>
+                }
+                <button class="quick-prompt" data-i18n="chat.qpAnxious" data-i18n-msg="chat.qpAnxious" data-msg="I've been feeling really anxious lately and I don't know why">I feel anxious</button>
+                <button class="quick-prompt" data-i18n="chat.qpStress" data-i18n-msg="chat.qpStress" data-msg="I'm completely overwhelmed with stress and can't cope anymore">Overwhelmed by stress</button>
+                <button class="quick-prompt" data-i18n="chat.qpSleep" data-i18n-msg="chat.qpSleep" data-msg="I've been having trouble sleeping for weeks now">Sleep problems</button>
+                <button class="quick-prompt" data-i18n="chat.qpHopeless" data-i18n-msg="chat.qpHopeless" data-msg="I've been feeling really sad and hopeless, nothing seems worth it">Feeling hopeless</button>
+                <button class="quick-prompt" data-i18n="chat.qpCoping" data-i18n-msg="chat.qpCoping" data-msg="Can you teach me some coping techniques for anxiety?">Coping techniques</button>
+                <button class="quick-prompt" data-i18n="chat.qpHelp" data-i18n-msg="chat.qpHelp" data-msg="How do I know when I need professional help?">When to get help?</button>
+                <button class="quick-prompt" data-i18n="chat.qpLonely" data-i18n-msg="chat.qpLonely" data-msg="I feel very lonely and isolated">Feeling lonely</button>
+                <button class="quick-prompt" data-i18n="chat.qpSelfEsteem" data-i18n-msg="chat.qpSelfEsteem" data-msg="I'm struggling with low self-esteem and confidence">Low self-esteem</button>
+            </div>
+            <div class="chat-disclaimer">
+                <p>⚠️ MindMapAI is not a therapist. If you're in crisis, please <a asp-controller="Resources" asp-action="Index">contact a helpline</a>.</p>
+            </div>
+        </aside>
+
+        <!-- Chat window -->
+        <div class="chat-window">
+            <div class="chat-topbar">
+                <div class="chat-topbar-ai">
+                    <span class="chat-ai-dot" id="aiDot"></span>
+                    <span>MindMapAI</span>
+                    <span class="chat-model-label">powered by Gemini</span>
+                </div>
+                <button class="btn-clear-chat" id="btnClearChat" title="Clear conversation" data-i18n="chat.clear">🗑️ Clear</button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message message-ai fade-in">
+                    <div class="message-avatar">🧠</div>
+                    <div class="message-bubble">
+                        <div class="message-content">
+                            <p data-i18n="chat.welcome1">Hello! I'm MindMapAI, your mental wellness companion. 💙</p>
+                            <p data-i18n="chat.welcome2">I'm here to listen, support, and have a real conversation with you about how you're feeling. You can share anything — there's no judgment here.</p>
+                            <p data-i18n="chat.welcome3">How are you doing today?</p>
+                        </div>
+                        <button type="button" class="tts-btn tts-btn--bubble" onclick="speakBubble(this)">🔊 Listen</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="chat-typing-indicator hidden" id="typingIndicator">
+                    <span></span><span></span><span></span>
+                    <span style="font-size:.8rem; color:var(--text-3); margin-left:6px;" data-i18n="chat.thinking">MindMapAI is thinking…</span>
+                </div>
+                <form class="chat-input-form" id="chatForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <textarea
+                        id="chatInput"
+                        class="chat-input"
+                        placeholder="Share what's on your mind… (Enter to send)"
+                        data-i18n-placeholder="chat.placeholder"
+                        rows="1"
+                        maxlength="1500"
+                    ></textarea>
+                    <button type="submit" class="chat-send-btn" id="chatSendBtn" title="Send">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </form>
+                <div class="chat-input-hint" data-i18n="chat.hint">
+                    MindMapAI uses Gemini AI. Not a substitute for professional help.
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+@section Scripts {
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const STREAM_URL = '@Url.Action("Stream", "Chat")';
+const SEND_URL   = '@Url.Action("Send", "Chat")';
+const TOKEN      = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+let chatHistory  = [];
+let isStreaming  = false;
+
+// ── DOM refs ──────────────────────────────────────────────────────────────────
+const messagesEl  = document.getElementById('chatMessages');
+const inputEl     = document.getElementById('chatInput');
+const formEl      = document.getElementById('chatForm');
+const typingEl    = document.getElementById('typingIndicator');
+const sendBtn     = document.getElementById('chatSendBtn');
+const clearBtn    = document.getElementById('btnClearChat');
+const statusBadge = document.getElementById('statusBadge');
+const aiDot       = document.getElementById('aiDot');
+
+// ── Status indicator ──────────────────────────────────────────────────────────
+function setStatus(state) {
+    if (state === 'online') {
+        statusBadge.textContent = '● Online';
+        statusBadge.style.background = '#dcfce7';
+        statusBadge.style.color = '#16a34a';
+        aiDot.style.background = '#4ade80';
+    } else if (state === 'thinking') {
+        statusBadge.textContent = '● Thinking…';
+        statusBadge.style.background = '#fef3c7';
+        statusBadge.style.color = '#92400e';
+        aiDot.style.background = '#fbbf24';
+    } else {
+        statusBadge.textContent = '● Connecting…';
+        statusBadge.style.background = '#f1f5f9';
+        statusBadge.style.color = '#64748b';
+        aiDot.style.background = '#94a3b8';
+    }
+}
+setStatus('online');
+
+// ── Quick prompts ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.quick-prompt').forEach(btn => {
+    btn.addEventListener('click', () => {
+        inputEl.value = btn.dataset.msg;
+        inputEl.dispatchEvent(new Event('input'));
+        inputEl.focus();
+    });
+});
+
+// ── Auto-resize textarea ──────────────────────────────────────────────────────
+inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+});
+
+inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!isStreaming) formEl.dispatchEvent(new Event('submit'));
+    }
+});
+
+// ── Clear ─────────────────────────────────────────────────────────────────────
+clearBtn.addEventListener('click', () => {
+    if (isStreaming) return;
+    chatHistory = [];
+    messagesEl.innerHTML = '';
+    appendAIMessage("Chat cleared. I'm here whenever you're ready. What's on your mind?");
+});
+
+// ── Send ──────────────────────────────────────────────────────────────────────
+formEl.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (isStreaming) return;
+
+    const msg = inputEl.value.trim();
+    if (!msg) return;
+
+    // Show user message
+    appendUserMessage(msg);
+    chatHistory.push({ role: 'user', content: msg, timestamp: new Date().toISOString() });
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+
+    // Send to Gemini with streaming
+    await sendStreamingMessage(msg);
+});
+
+// ── Streaming send ────────────────────────────────────────────────────────────
+async function sendStreamingMessage(userMsg) {
+    isStreaming = true;
+    setStatus('thinking');
+    sendBtn.disabled = true;
+    showTyping(true);
+
+    // Create the AI bubble early so we can stream into it
+    const bubble = createStreamingBubble();
+    const includeContext = document.getElementById('includeContextCb')?.checked ?? false;
+    const payloadBody = JSON.stringify({
+        message: userMsg,
+        history: chatHistory.slice(-14),   // last 7 exchanges
+        includeAssessmentContext: includeContext
+    });
+
+    try {
+        const response = await fetch(STREAM_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': TOKEN
+            },
+            body: payloadBody
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        showTyping(false);
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let fullReply = '';
+
+        const processLine = (rawLine) => {
+            const line = rawLine.replace(/\r$/, '');
+            if (!line.startsWith('data: ')) return;
+            const data = line.slice(6).trim();
+            if (data === '[DONE]') return;
+
+            try {
+                const parsed = JSON.parse(data);
+                if (parsed.chunk) {
+                    fullReply += parsed.chunk;
+                    renderStreamChunk(bubble, fullReply);
+                    messagesEl.scrollTop = messagesEl.scrollHeight;
+                }
+            } catch {}
+        };
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+
+            for (const line of lines) {
+                processLine(line);
+            }
+        }
+        if (buffer) processLine(buffer);
+
+        // Save complete reply to history
+        if (fullReply) {
+            // Final render — no cursor + TTS button
+            bubble.innerHTML = `<div class="message-content">${formatMarkdown(fullReply)}</div>` +
+                               `<button type="button" class="tts-btn tts-btn--bubble" onclick="speakBubble(this)">${escapeHtml(window.MindMapI18n?.t('tts.listen', '🔊 Listen') || '🔊 Listen')}</button>`;
+            chatHistory.push({ role: 'assistant', content: fullReply, timestamp: new Date().toISOString() });
+        } else {
+            bubble.innerHTML = '<p>Sorry, I didn\'t get a response. Please try again.</p>';
+        }
+
+    } catch (err) {
+        console.warn('[MindMapAI] Stream failed, falling back to standard JSON endpoint', err);
+        try {
+            const fallbackResp = await fetch(SEND_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': TOKEN
+                },
+                body: payloadBody
+            });
+            showTyping(false);
+            if (!fallbackResp.ok) throw new Error(`HTTP ${fallbackResp.status}`);
+            const data = await fallbackResp.json();
+            if (data.reply) {
+                bubble.innerHTML = `<div class="message-content">${formatMarkdown(data.reply)}</div>` +
+                                   `<button type="button" class="tts-btn tts-btn--bubble" onclick="speakBubble(this)">${escapeHtml(window.MindMapI18n?.t('tts.listen', '🔊 Listen') || '🔊 Listen')}</button>`;
+                chatHistory.push({ role: 'assistant', content: data.reply, timestamp: new Date().toISOString() });
+            } else {
+                bubble.innerHTML = '<p>Sorry, I didn\'t get a response. Please try again.</p>';
+            }
+        } catch (fallbackErr) {
+            console.error('[MindMapAI]', fallbackErr);
+            showTyping(false);
+            if (bubble.innerHTML === '' || bubble.classList.contains('streaming')) {
+                bubble.innerHTML = '<p>I had trouble connecting. Please try again.</p>';
+            } else {
+                bubble.innerHTML = bubble.innerHTML.replace(/▌/g, '');
+            }
+        }
+    } finally {
+        isStreaming = false;
+        setStatus('online');
+        sendBtn.disabled = false;
+        bubble.classList.remove('streaming');
+        // Remove the blinking cursor span cleanly
+        const cursorEl = bubble.querySelector('.cursor-blink');
+        if (cursorEl) cursorEl.remove();
+        // Also strip any raw cursor chars as a fallback
+        bubble.innerHTML = bubble.innerHTML.replace(/▌/g, '');
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+}
+
+// ── Render helpers ────────────────────────────────────────────────────────────
+
+function appendUserMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'message message-user fade-in';
+    div.innerHTML = `
+        <div class="message-bubble message-bubble-user">${escapeHtml(text)}</div>
+        <div class="message-avatar">🙂</div>`;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function appendAIMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'message message-ai fade-in';
+    const listenLbl = escapeHtml(window.MindMapI18n?.t('tts.listen', '🔊 Listen') || '🔊 Listen');
+    div.innerHTML = `
+        <div class="message-avatar">🧠</div>
+        <div class="message-bubble">
+            <div class="message-content">${formatMarkdown(text)}</div>
+            <button type="button" class="tts-btn tts-btn--bubble" onclick="speakBubble(this)">${listenLbl}</button>
+        </div>`;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function speakBubble(btn) {
+    const bubble = btn.closest('.message-bubble');
+    const content = bubble?.querySelector('.message-content')?.textContent || bubble?.textContent || '';
+    window.MindMapTTS?.speak(content, btn);
+}
+
+function createStreamingBubble() {
+    const div = document.createElement('div');
+    div.className = 'message message-ai fade-in';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble streaming';
+
+    div.innerHTML = '<div class="message-avatar">🧠</div>';
+    div.appendChild(bubble);
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+}
+
+function renderStreamChunk(bubble, fullText) {
+    bubble.innerHTML = formatMarkdown(fullText) + '<span class="cursor-blink">▌</span>';
+}
+
+// Convert basic Markdown → HTML safely (escape HTML before formatting)
+function formatInline(safeText) {
+    return safeText
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/`(.+?)`/g, '<code>$1</code>');
+}
+
+function formatMarkdown(text) {
+    const lines = escapeHtml(text).split('\n');
+    let html = '';
+    let inUl = false;
+    let inOl = false;
+
+    const closeLists = () => {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; }
+    };
+
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+            closeLists();
+            continue;
+        }
+        const olMatch = line.match(/^(\d+)\.\s+(.*)/);
+        if (/^#{1,4}\s+/.test(line)) {
+            closeLists();
+            html += `<h4>${formatInline(line.replace(/^#{1,4}\s+/, ''))}</h4>`;
+        } else if (/^[-*•]\s+/.test(line)) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${formatInline(line.replace(/^[-*•]\s+/, ''))}</li>`;
+        } else if (olMatch) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += `<ol start="${olMatch[1]}">`; inOl = true; }
+            html += `<li>${formatInline(olMatch[2])}</li>`;
+        } else {
+            closeLists();
+            html += `<p>${formatInline(line)}</p>`;
+        }
+    }
+    closeLists();
+    return html;
+}
+
+function escapeHtml(text) {
+    return (text || '')
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+}
+
+function showTyping(show) {
+    typingEl.classList.toggle('hidden', !show);
+    if (show) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+</script>
+}

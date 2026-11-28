@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "Interactive Mind Map";
+    bool hasAssessment = ViewBag.HasAssessment ?? false;
+    var latest = ViewBag.LatestSession as MindMapAI.Models.HistorySession;
+}
+
+<section class="mindmap-page">
+    <div class="container">
+
+        <div class="page-header" style="margin-bottom: 24px;">
+            <div class="hero-badge" style="display:inline-block; margin-bottom: 8px;" data-i18n="mindmap.badge">🗺️ Interactive Concept Map</div>
+            <h1 style="font-size: 2rem; margin-bottom: 8px;" data-i18n="mindmap.title">Self-Identifying Mental Health Status & Guidance</h1>
+            <p style="color: var(--text-2); max-width: 800px; font-size: 1rem;" data-i18n="mindmap.sub">
+                Many individuals struggle to identify mental health issues on their own, leading to delayed intervention.
+                This visual mind map connects self-identified screening indicators with actionable, personalized coping mechanisms and support channels.
+            </p>
+        </div>
+
+        <!-- Mode & Context Bar -->
+        @if (hasAssessment && latest != null)
+        {
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                <span style="font-size: .92rem; color: var(--text-2);">
+                    👤 <strong>@latest.Timestamp.ToString("dd MMM yyyy, h:mm tt")</strong>
+                </span>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button class="btn btn-secondary btn-sm" id="btnToggleFramework" data-i18n="mindmap.viewFramework">
+                        📖 View Reference Framework
+                    </button>
+                    <a asp-controller="Assessment" asp-action="Index" class="btn btn-ghost btn-sm" data-i18n="mindmap.newAssess">
+                        📝 New Assessment
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="flash-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a;">
+                <span>📖 Previewing the <strong>General Wellness Framework</strong>. Complete a self-assessment to generate your personalized Mind Map.</span>
+                <a asp-controller="Assessment" asp-action="Index" class="btn btn-primary btn-sm" data-i18n="home.btnStart">Start Self-Assessment →</a>
+            </div>
+        }
+
+        <!-- Mind Map Viewport -->
+        <div id="mindmapCanvas" class="mindmap-viewport"></div>
+
+        <!-- Legend -->
+        <div class="mindmap-legend">
+            <div class="legend-item">
+                <span class="legend-dot" style="background:#3a7482"></span>
+                <span data-i18n="mindmap.legendLeft">Left: Self-Identified Indicators</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background:#5ca074"></span>
+                <span data-i18n="mindmap.legendCenter">Center: Evaluated Status</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background:#7ea97c"></span>
+                <span data-i18n="mindmap.legendRightTop">Right (Top): Personalized Guidance</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background:#c0504d"></span>
+                <span data-i18n="mindmap.legendRightBot">Right (Bottom): Support & Helplines</span>
+            </div>
+        </div>
+
+        <!-- Interactivity hint -->
+        <div style="text-align: center; margin-top: 14px; font-size: .85rem; color: var(--text-3);" data-i18n="mindmap.tip">
+            💡 Tip: Click any node to read full details. Drag to pan around, scroll to zoom in/out, or use the toolbar buttons.
+        </div>
+
+    </div>
+</section>
+
+@section Scripts {
+<script src="~/js/mindmap-visualizer.js" asp-append-version="true"></script>
+<script>
+    const DATA_URL = '@Url.Action("Data", "MindMap")';
+    const visualizer = new MindMapVisualizer('mindmapCanvas', {
+        nodeWidth: 255,
+        nodeHeight: 80,
+        horizontalGap: 135,
+        verticalGap: 22
+    });
+
+    let currentMode = '@(hasAssessment ? "assessment" : "framework")';
+
+    async function loadMindMap(mode) {
+        currentMode = mode;
+        const btnToggle = document.getElementById('btnToggleFramework');
+        if (btnToggle) {
+            btnToggle.textContent = mode === 'assessment'
+                ? (window.MindMapI18n?.t('mindmap.viewFramework', '📖 View Reference Framework') || '📖 View Reference Framework')
+                : (window.MindMapI18n?.t('mindmap.backPersonal', '← Back to My Mind Map') || '← Back to My Mind Map');
+        }
+
+        try {
+            const resp = await fetch(`${DATA_URL}?mode=${mode}`);
+            const data = await resp.json();
+            visualizer.render(data.tree);
+        } catch (e) {
+            console.error('Failed to load mind map data', e);
+        }
+    }
+
+    document.getElementById('btnToggleFramework')?.addEventListener('click', () => {
+        loadMindMap(currentMode === 'assessment' ? 'framework' : 'assessment');
+    });
+
+    window.addEventListener('mindmap:langchange', () => {
+        loadMindMap(currentMode);
+    });
+
+    // Initial load
+    loadMindMap(currentMode);
+</script>
+}

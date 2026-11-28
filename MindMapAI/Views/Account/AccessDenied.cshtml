@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<section class="auth-page">
+    <div class="container">
+        <div class="auth-card" style="text-align:center;">
+            <div class="auth-icon">🛡️</div>
+            <h1>Access Restricted</h1>
+            <p style="color:var(--text-2); margin:12px 0 24px;">
+                Your current account role does not have permission to view this page.
+            </p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">← Return Home</a>
+        </div>
+    </div>
+</section>

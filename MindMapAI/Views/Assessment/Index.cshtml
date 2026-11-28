@@ -1,0 +1,723 @@
+@model MindMapAI.Models.AssessmentViewModel
+@{
+    ViewData["Title"] = "Self-Assessment";
+}
+
+<section class="assessment-page">
+    <div class="container">
+
+        <!-- Phase Indicator -->
+        <div class="phase-indicator" id="phaseIndicator">
+            <div class="phase-step active" id="phaseStep1">
+                <div class="phase-num">1</div>
+                <div class="phase-info">
+                    <span class="phase-label" data-i18n="assess.phase1">Baseline Screening</span>
+                    <span class="phase-desc" data-i18n="assess.phase1Desc">PHQ-9 • GAD-7 • PSS-10</span>
+                </div>
+            </div>
+            <div class="phase-connector"><div class="phase-line" id="phaseLine"></div></div>
+            <div class="phase-step" id="phaseStep2">
+                <div class="phase-num">2</div>
+                <div class="phase-info">
+                    <span class="phase-label" data-i18n="assess.phase2">Personalized Deep-Dive</span>
+                    <span class="phase-desc" data-i18n="assess.phase2Desc">AI-generated questions</span>
+                </div>
+            </div>
+            <div class="phase-connector"><div class="phase-line" id="phaseLine2"></div></div>
+            <div class="phase-step" id="phaseStep3">
+                <div class="phase-num">3</div>
+                <div class="phase-info">
+                    <span class="phase-label" data-i18n="assess.phase3">Comprehensive Results</span>
+                    <span class="phase-desc" data-i18n="assess.phase3Desc">Mind Map & Guidance</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assessment questionnaire container (Phase 1) -->
+        <div id="assessmentActiveSection">
+            <!-- Progress bar -->
+            <div class="assess-header">
+                <h1 class="assess-title" data-i18n="assess.title">🧠 Clinical Baseline Screening</h1>
+                <p class="assess-sub" data-i18n="assess.sub">Standardized clinical evaluations: Depression (PHQ-9), Anxiety (GAD-7), and Perceived Stress (PSS-10). Answer honestly to establish your foundation.</p>
+                <div class="progress-wrap">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                    </div>
+                    <span class="progress-label" id="progressLabel">0 / @Model.TotalQuestions</span>
+                </div>
+            </div>
+
+            <!-- Category tabs indicator -->
+            <div class="cat-tabs" id="catTabs">
+                @for (int ci = 0; ci < Model.Categories.Count; ci++)
+                {
+                    var cat = Model.Categories[ci];
+                    string catKey = ci == 0 ? "phq9" : ci == 1 ? "gad7" : "pss10";
+                    <div class="cat-tab @(ci == 0 ? "active" : "")" data-cat="@ci">
+                        <span class="cat-tab-icon">@cat.Icon</span>
+                        <span class="cat-tab-name" data-i18n-catkey="@catKey" data-i18n-catfield="name">@cat.Name</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Questions -->
+            <div id="questionContainer">
+                @{ int globalQ = 0; }
+                @for (int ci = 0; ci < Model.Categories.Count; ci++)
+                {
+                    var cat = Model.Categories[ci];
+                    string catKey = ci == 0 ? "phq9" : ci == 1 ? "gad7" : "pss10";
+                    <div class="category-section @(ci == 0 ? "active" : "")" data-category="@ci" id="cat-@ci">
+                        <div class="cat-header-card">
+                            <span class="cat-icon-big">@cat.Icon</span>
+                            <div>
+                                <h2 class="cat-name" data-i18n-catkey="@catKey" data-i18n-catfield="name">@cat.Name</h2>
+                                <p class="cat-timeframe" data-i18n-catkey="@catKey" data-i18n-catfield="timeFrame">@cat.TimeFrame</p>
+                            </div>
+                        </div>
+
+                        @foreach (var q in cat.Questions)
+                        {
+                            globalQ++;
+                            <div class="question-card @(q.IsSafetyCritical ? "question-card--safety" : "")"
+                                 data-qid="@q.Id" data-global="@globalQ">
+                                @if (q.IsSafetyCritical)
+                                {
+                                    <div class="safety-notice">
+                                        <span>⚠️</span>
+                                        <span data-i18n="assess.safetyNotice">This question asks about sensitive thoughts. You are safe to answer honestly.</span>
+                                    </div>
+                                }
+                                <div class="question-top-row">
+                                    <p class="question-text">
+                                        <span class="question-num">@globalQ.</span>
+                                        <span class="question-body-text" data-i18n-qid="@q.Id">@q.Text</span>
+                                    </p>
+                                    <button type="button" class="tts-btn" data-tts-question>🔊 Listen</button>
+                                </div>
+                                <div class="answer-options">
+                                    @for (int opt = 0; opt <= 3; opt++)
+                                    {
+                                        string[] labels = { "Not at all", "Several days", "More than half the days", "Nearly every day" };
+                                        <label class="answer-option" data-value="@opt">
+                                            <input type="radio" name="q_@q.Id" value="@opt"
+                                                   class="answer-radio" data-qid="@q.Id" />
+                                            <span class="option-dot"></span>
+                                            <span class="option-label" data-i18n-ans="@opt">@labels[opt]</span>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Navigation -->
+            <div class="assess-nav">
+                <button class="btn btn-secondary" id="btnBack" disabled data-i18n="assess.back">← Back</button>
+                <button class="btn btn-primary" id="btnNext" data-i18n="assess.next">Next →</button>
+            </div>
+        </div>
+
+        <!-- AI Transition Screen (between Phase 1 and Phase 2) -->
+        <div class="hidden" id="aiTransitionScreen">
+            <div class="ai-transition-card">
+                <div class="ai-transition-animation">
+                    <div class="pulse-ring"></div>
+                    <div class="pulse-ring delay-1"></div>
+                    <div class="pulse-ring delay-2"></div>
+                    <div class="ai-brain-icon">🧠</div>
+                </div>
+                <h2 data-i18n="assess.transTitle">MindMapAI is analyzing your responses…</h2>
+                <p class="ai-transition-sub" data-i18n="assess.transSub">Based on your answers, the AI is crafting personalized follow-up questions unique to your mental health profile. No two assessments are alike.</p>
+                <div class="ai-transition-steps">
+                    <div class="ai-step" id="aiStep1">
+                        <span class="ai-step-icon spinning">⏳</span>
+                        <span data-i18n="assess.transStep1">Reading your baseline responses…</span>
+                    </div>
+                    <div class="ai-step" id="aiStep2">
+                        <span class="ai-step-icon">⏳</span>
+                        <span data-i18n="assess.transStep2">Identifying areas that need deeper exploration…</span>
+                    </div>
+                    <div class="ai-step" id="aiStep3">
+                        <span class="ai-step-icon">⏳</span>
+                        <span data-i18n="assess.transStep3">Generating your personalized questions…</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 2 container (populated dynamically) -->
+        <div class="hidden" id="phase2Section">
+            <div class="assess-header">
+                <h1 class="assess-title" data-i18n="assess.p2Title">🔍 Personalized Deep-Dive</h1>
+                <p class="assess-sub" data-i18n="assess.p2Sub">Based on your initial responses, MindMapAI has crafted these questions specifically for you. Take your time.</p>
+                <div class="progress-wrap">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill2" style="width:0%"></div>
+                    </div>
+                    <span class="progress-label" id="progressLabel2">0 / 0</span>
+                </div>
+            </div>
+            <div class="cat-tabs" id="catTabs2"></div>
+            <div id="questionContainer2"></div>
+            <div class="assess-nav">
+                <button class="btn btn-secondary" id="btnBack2" disabled data-i18n="assess.back">← Back</button>
+                <button class="btn btn-primary" id="btnNext2" data-i18n="assess.next">Next →</button>
+            </div>
+        </div>
+
+        <!-- Results panel (hidden until submission) -->
+        <div class="results-panel hidden" id="resultsPanel">
+            <div class="results-loading" id="resultsLoading">
+                <div class="ai-spinner">
+                    <div class="spinner-ring"></div>
+                    <p data-i18n="assess.loading">🤖 MindMapAI is performing a comprehensive analysis and generating your Mind Map…</p>
+                </div>
+            </div>
+            <div class="results-content hidden" id="resultsContent"></div>
+        </div>
+
+        <form id="antiForgeryForm" style="display:none">
+            @Html.AntiForgeryToken()
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+<script src="~/js/mindmap-visualizer.js" asp-append-version="true"></script>
+<script>
+// ── Server URLs & Token ────────────────────────────────────────────────────────
+const ANALYZE_URL  = '@Url.Action("AnalyzeAndGenerate", "Assessment")';
+const SUBMIT_URL   = '@Url.Action("Submit", "Assessment")';
+
+function getAntiForgeryToken() {
+    return document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]')?.value
+        || document.querySelector('input[name="__RequestVerificationToken"]')?.value
+        || '';
+}
+
+// ── Defensive Property Helpers ────────────────────────────────────────────────
+function getCatQuestions(cat) {
+    if (!cat) return [];
+    return cat.questions || cat.Questions || [];
+}
+
+function getQuestionId(q) {
+    if (!q) return 0;
+    return q.id !== undefined ? q.id : (q.Id !== undefined ? q.Id : 0);
+}
+
+function getQuestionText(q) {
+    if (!q) return '';
+    return q.text || q.Text || '';
+}
+
+function getIsSafety(q) {
+    if (!q) return false;
+    return q.isSafetyCritical || q.IsSafetyCritical || false;
+}
+
+function getCatName(cat) {
+    if (!cat) return '';
+    return cat.name || cat.Name || '';
+}
+
+function getCatIcon(cat) {
+    if (!cat) return '🧠';
+    return cat.icon || cat.Icon || '🧠';
+}
+
+function getCatTimeFrame(cat) {
+    if (!cat) return 'Over the past two weeks';
+    return cat.timeFrame || cat.TimeFrame || 'Over the past two weeks';
+}
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let phase1Categories = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }));
+let phase2Categories = [];
+let currentPhase = 1;
+let currentCat = 0;
+let phase1Answers = {};
+let phase2Answers = {};
+let totalPhase1Questions = @Model.TotalQuestions;
+let totalPhase2Questions = 0;
+
+// ── DOM References ─────────────────────────────────────────────────────────────
+const questionContainer  = document.getElementById('questionContainer');
+const catTabsContainer   = document.getElementById('catTabs');
+const progressFill       = document.getElementById('progressFill');
+const progressLbl        = document.getElementById('progressLabel');
+const btnBack            = document.getElementById('btnBack');
+const btnNext            = document.getElementById('btnNext');
+const phase1Section      = document.getElementById('assessmentActiveSection');
+const aiTransition       = document.getElementById('aiTransitionScreen');
+const phase2Section      = document.getElementById('phase2Section');
+const questionContainer2 = document.getElementById('questionContainer2');
+const catTabs2           = document.getElementById('catTabs2');
+const progressFill2      = document.getElementById('progressFill2');
+const progressLbl2       = document.getElementById('progressLabel2');
+const btnBack2           = document.getElementById('btnBack2');
+const btnNext2           = document.getElementById('btnNext2');
+
+// ── Wire Listeners ─────────────────────────────────────────────────────────────
+bindAnswerListeners(questionContainer, phase1Answers, totalPhase1Questions, progressFill, progressLbl);
+bindTabListeners(catTabsContainer, 1);
+
+function bindAnswerListeners(container, answersObj, totalQ, pFill, pLbl) {
+    container.querySelectorAll('.answer-radio').forEach(r => {
+        r.addEventListener('change', e => {
+            const qid = parseInt(e.target.dataset.qid);
+            const val = parseInt(e.target.value);
+            answersObj[qid] = val;
+            updateProgress(answersObj, totalQ, pFill, pLbl);
+            const card = e.target.closest('.question-card');
+            const opts = e.target.closest('.answer-options').querySelectorAll('.answer-option');
+            opts.forEach(o => o.classList.remove('selected'));
+            e.target.closest('.answer-option').classList.add('selected');
+
+            if (card && card.classList.contains('question-card--safety')) {
+                let immediateBox = card.querySelector('.safety-immediate-help');
+                if (val > 0) {
+                    if (!immediateBox) {
+                        immediateBox = document.createElement('div');
+                        immediateBox.className = 'safety-immediate-help';
+                        immediateBox.style.cssText = 'margin-top:12px;padding:10px 14px;background:#fff1f2;border:1px solid #fda4af;border-radius:8px;font-size:.86rem;color:#9f1239;';
+                        immediateBox.innerHTML = '💙 <strong>Support is available right now:</strong> You don\'t have to carry this alone. Call <strong>Tele-MANAS 14416</strong>, <strong>iCall 9152987821</strong>, or <strong>AASRA 9820466627</strong> anytime.';
+                        card.appendChild(immediateBox);
+                    }
+                } else if (immediateBox) {
+                    immediateBox.remove();
+                }
+            }
+        });
+    });
+}
+
+function bindTabListeners(tabContainer, phase) {
+    tabContainer.querySelectorAll('.cat-tab').forEach((tab, i) => {
+        tab.addEventListener('click', () => showCat(i, phase));
+    });
+}
+
+function updateProgress(answersObj, totalQ, pFill, pLbl) {
+    const answered = Object.keys(answersObj).length;
+    const pct = totalQ === 0 ? 0 : (answered / totalQ) * 100;
+    pFill.style.width = pct + '%';
+    pLbl.textContent = `${answered} / ${totalQ}`;
+}
+
+function showCat(idx, phase) {
+    const cats = phase === 1 ? phase1Categories : phase2Categories;
+    const parentSection = phase === 1 ? phase1Section : phase2Section;
+    const sections = parentSection.querySelectorAll('.category-section');
+    const tabs = parentSection.querySelectorAll('.cat-tab');
+    const back = phase === 1 ? btnBack : btnBack2;
+    const next = phase === 1 ? btnNext : btnNext2;
+
+    sections.forEach((s, i) => s.classList.toggle('active', i === idx));
+    tabs.forEach((t, i) => t.classList.toggle('active', i === idx));
+    back.disabled = idx === 0;
+    const t = (k, fb) => window.MindMapI18n?.t(k, fb) || fb;
+    next.textContent = idx === cats.length - 1
+        ? (phase === 1 ? t('assess.analyze', '🤖 Analyze & Continue') : t('assess.viewResults', '✅ View My Results'))
+        : t('assess.next', 'Next →');
+    currentCat = idx;
+    window.scrollTo({ top: parentSection.offsetTop - 80, behavior: 'smooth' });
+}
+
+btnBack.addEventListener('click', () => { if (currentCat > 0) showCat(currentCat - 1, 1); });
+btnBack2.addEventListener('click', () => { if (currentCat > 0) showCat(currentCat - 1, 2); });
+
+btnNext.addEventListener('click', () => {
+    const cat = phase1Categories[currentCat];
+    const questions = getCatQuestions(cat);
+    const catQIds = questions.map(q => getQuestionId(q));
+    const unanswered = catQIds.filter(id => phase1Answers[id] === undefined);
+    if (unanswered.length > 0) { highlightUnanswered(unanswered, phase1Section); return; }
+
+    if (currentCat < phase1Categories.length - 1) {
+        showCat(currentCat + 1, 1);
+    } else {
+        // Phase 1 complete — send to AI for analysis
+        startPhase2Transition();
+    }
+});
+
+btnNext2.addEventListener('click', () => {
+    const cat = phase2Categories[currentCat];
+    const questions = getCatQuestions(cat);
+    const catQIds = questions.map(q => getQuestionId(q));
+    const unanswered = catQIds.filter(id => phase2Answers[id] === undefined);
+    if (unanswered.length > 0) { highlightUnanswered(unanswered, phase2Section); return; }
+
+    if (currentCat < phase2Categories.length - 1) {
+        showCat(currentCat + 1, 2);
+    } else {
+        // All done — submit everything
+        submitFinalAssessment();
+    }
+});
+
+function highlightUnanswered(qids, section) {
+    qids.forEach(id => {
+        const card = section.querySelector(`.question-card[data-qid="${id}"]`);
+        if (card) {
+            card.classList.add('unanswered-shake');
+            setTimeout(() => card.classList.remove('unanswered-shake'), 600);
+        }
+    });
+    const firstCard = section.querySelector(`.question-card[data-qid="${qids[0]}"]`);
+    if (firstCard) firstCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ── Phase 1 → Phase 2 Transition ───────────────────────────────────────────────
+async function startPhase2Transition() {
+    // Hide Phase 1, show transition
+    phase1Section.classList.add('hidden');
+    const step1El = document.getElementById('phaseStep1');
+    step1El.classList.remove('active');
+    step1El.classList.add('completed');
+    document.getElementById('phaseLine').classList.add('filled');
+    document.getElementById('phaseStep2').classList.add('active');
+    aiTransition.classList.remove('hidden');
+    aiTransition.querySelector('h2').textContent = 'MindMapAI is analyzing your responses…';
+    const existingErr = document.getElementById('phase2ErrorActions');
+    if (existingErr) existingErr.remove();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Animate transition steps
+    const step1 = document.getElementById('aiStep1');
+    const step2 = document.getElementById('aiStep2');
+    const step3 = document.getElementById('aiStep3');
+    if (step1) { step1.querySelector('.ai-step-icon').textContent = '⏳'; step1.querySelector('.ai-step-icon').classList.add('spinning'); }
+    if (step2) { step2.querySelector('.ai-step-icon').textContent = '⏳'; step2.querySelector('.ai-step-icon').classList.remove('spinning'); }
+    if (step3) { step3.querySelector('.ai-step-icon').textContent = '⏳'; step3.querySelector('.ai-step-icon').classList.remove('spinning'); }
+
+    setTimeout(() => {
+        if (step1) {
+            step1.querySelector('.ai-step-icon').textContent = '✅';
+            step1.querySelector('.ai-step-icon').classList.remove('spinning');
+        }
+        if (step2) {
+            step2.querySelector('.ai-step-icon').classList.add('spinning');
+        }
+    }, 1200);
+
+    try {
+        const resp = await fetch(ANALYZE_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getAntiForgeryToken()
+            },
+            body: JSON.stringify({ answers: phase1Answers })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+
+        if (step2) {
+            step2.querySelector('.ai-step-icon').textContent = '✅';
+            step2.querySelector('.ai-step-icon').classList.remove('spinning');
+        }
+        if (step3) {
+            step3.querySelector('.ai-step-icon').classList.add('spinning');
+        }
+
+        await new Promise(r => setTimeout(r, 800));
+
+        if (step3) {
+            step3.querySelector('.ai-step-icon').textContent = '✅';
+            step3.querySelector('.ai-step-icon').classList.remove('spinning');
+        }
+
+        await new Promise(r => setTimeout(r, 600));
+
+        if (data.phase2Categories && data.phase2Categories.length > 0) {
+            phase2Categories = data.phase2Categories;
+            totalPhase2Questions = data.totalPhase2Questions || phase2Categories.reduce((acc, c) => acc + getCatQuestions(c).length, 0);
+            renderPhase2Questions();
+        } else {
+            throw new Error("No phase 2 categories returned");
+        }
+    } catch (err) {
+        console.error('Error generating Phase 2 questions', err);
+        aiTransition.querySelector('h2').textContent = 'Could not generate follow-up questions';
+        const card = aiTransition.querySelector('.ai-transition-card');
+        if (card && !document.getElementById('phase2ErrorActions')) {
+            const actions = document.createElement('div');
+            actions.id = 'phase2ErrorActions';
+            actions.style.cssText = 'margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;';
+            actions.innerHTML = `
+                <button type="button" class="btn btn-primary" onclick="startPhase2Transition()">↻ Retry Analysis</button>
+                <button type="button" class="btn btn-secondary" onclick="returnToPhase1()">← Back to Baseline Questions</button>`;
+            card.appendChild(actions);
+        }
+    }
+}
+
+function returnToPhase1() {
+    aiTransition.classList.add('hidden');
+    phase1Section.classList.remove('hidden');
+    const step1El = document.getElementById('phaseStep1');
+    step1El.classList.add('active');
+    step1El.classList.remove('completed');
+    document.getElementById('phaseLine').classList.remove('filled');
+    document.getElementById('phaseStep2').classList.remove('active');
+    showCat(phase1Categories.length - 1, 1);
+}
+
+function renderPhase2Questions() {
+    // Hide transition, show Phase 2
+    aiTransition.classList.add('hidden');
+    phase2Section.classList.remove('hidden');
+    phase2Answers = {};
+    currentCat = 0;
+    currentPhase = 2;
+    updateProgress(phase2Answers, totalPhase2Questions, progressFill2, progressLbl2);
+
+    // Render tabs
+    let tabsHtml = '';
+    phase2Categories.forEach((cat, ci) => {
+        tabsHtml += `
+            <div class="cat-tab ${ci === 0 ? 'active' : ''}" data-cat="${ci}">
+                <span class="cat-tab-icon">${getCatIcon(cat)}</span>
+                <span class="cat-tab-name">${escapeHtml(getCatName(cat))}</span>
+            </div>`;
+    });
+    catTabs2.innerHTML = tabsHtml;
+
+    // Render questions
+    let qHtml = '';
+    let gq = 0;
+    const optionLabels = window.MindMapI18n?.getAnswerLabels() || ["Not at all", "Several days", "More than half the days", "Nearly every day"];
+    const listenLabel = escapeHtml(window.MindMapI18n?.t('tts.listen', '🔊 Listen') || '🔊 Listen');
+    const safetyNoticeTxt = escapeHtml(window.MindMapI18n?.t('assess.safetyNotice', 'This question asks about sensitive thoughts. You are safe to answer honestly.') || 'This question asks about sensitive thoughts. You are safe to answer honestly.');
+
+    phase2Categories.forEach((cat, ci) => {
+        const questions = getCatQuestions(cat);
+        qHtml += `
+        <div class="category-section ${ci === 0 ? 'active' : ''}" data-category="${ci}" id="cat2-${ci}">
+            <div class="cat-header-card">
+                <span class="cat-icon-big">${getCatIcon(cat)}</span>
+                <div>
+                    <h2 class="cat-name">${escapeHtml(getCatName(cat))}</h2>
+                    <p class="cat-timeframe">${escapeHtml(getCatTimeFrame(cat))}</p>
+                </div>
+            </div>`;
+
+        questions.forEach(q => {
+            gq++;
+            const qid = getQuestionId(q);
+            const isSafety = getIsSafety(q);
+            qHtml += `
+            <div class="question-card ${isSafety ? 'question-card--safety' : ''}" data-qid="${qid}" data-global="${gq}">
+                ${isSafety ? `
+                    <div class="safety-notice">
+                        <span>⚠️</span>
+                        <span>${safetyNoticeTxt}</span>
+                    </div>` : ''}
+                <div class="question-top-row">
+                    <p class="question-text">
+                        <span class="question-num">${gq}.</span>
+                        <span class="question-body-text">${escapeHtml(getQuestionText(q))}</span>
+                    </p>
+                    <button type="button" class="tts-btn" data-tts-question>${listenLabel}</button>
+                </div>
+                <div class="answer-options">
+                    ${optionLabels.map((lbl, opt) => `
+                        <label class="answer-option" data-value="${opt}">
+                            <input type="radio" name="q2_${qid}" value="${opt}" class="answer-radio" data-qid="${qid}" />
+                            <span class="option-dot"></span>
+                            <span class="option-label" data-i18n-ans="${opt}">${escapeHtml(lbl)}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>`;
+        });
+
+        qHtml += `</div>`;
+    });
+
+    questionContainer2.innerHTML = qHtml;
+
+    bindAnswerListeners(questionContainer2, phase2Answers, totalPhase2Questions, progressFill2, progressLbl2);
+    bindTabListeners(catTabs2, 2);
+    showCat(0, 2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Final Submission ───────────────────────────────────────────────────────────
+async function submitFinalAssessment() {
+    phase2Section.classList.add('hidden');
+    const step2El = document.getElementById('phaseStep2');
+    step2El.classList.remove('active');
+    step2El.classList.add('completed');
+    document.getElementById('phaseLine2').classList.add('filled');
+    document.getElementById('phaseStep3').classList.add('active');
+    document.getElementById('resultsPanel').classList.remove('hidden');
+    document.getElementById('resultsLoading').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Combine all answers
+    const allAnswers = { ...phase1Answers, ...phase2Answers };
+
+    try {
+        const resp = await fetch(SUBMIT_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getAntiForgeryToken()
+            },
+            body: JSON.stringify({ answers: allAnswers, categories: phase2Categories })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const step3El = document.getElementById('phaseStep3');
+        step3El.classList.remove('active');
+        step3El.classList.add('completed');
+        document.getElementById('phaseIndicator').classList.add('all-complete');
+        renderResults(data);
+    } catch(e) {
+        document.getElementById('resultsLoading').innerHTML =
+            '<p class="error-msg">Something went wrong while analyzing your results. Your answers are preserved.</p>' +
+            '<div style="margin-top:16px;"><button type="button" class="btn btn-primary" onclick="submitFinalAssessment()">↻ Retry Submission</button></div>';
+    }
+}
+
+// ── Render Results ─────────────────────────────────────────────────────────────
+function renderResults(data) {
+    document.getElementById('resultsLoading').classList.add('hidden');
+    const { result, coping, mindmap } = data;
+    const container = document.getElementById('resultsContent');
+    container.classList.remove('hidden');
+
+    const t = (k, fb) => escapeHtml(window.MindMapI18n?.t(k, fb) || fb);
+    let html = `
+    <div class="results-hero">
+        <h2>${t('assess.resTitle', 'Your Comprehensive Assessment Results')}</h2>
+        <p class="results-date">${result.completedAt}</p>
+        <p class="results-adaptive-note">${t('assess.resAdaptive', '🤖 This assessment was uniquely tailored to your responses using MindMapAI\'s adaptive screening engine.')}</p>
+    </div>`;
+
+    if (result.safetyFlagTriggered) {
+        html += `<div class="safety-alert">
+            <strong>⚠️ Immediate Support Notice</strong>
+            <p>You indicated thoughts of despair or self-harm. You are not alone — please reach out right now.
+            Call <strong>Tele-MANAS: 14416 / 1800 891 4416</strong>, <strong>iCall: 9152987821</strong>, or <strong>AASRA: 9820466627</strong>. Support is available 24/7.</p>
+        </div>`;
+    }
+
+    html += `
+    <div class="result-overall-card" style="border-left: 5px solid ${result.overallSeverityColor}">
+        <div class="result-overall-left">
+            <div class="result-severity-badge" style="color:${result.overallSeverityColor}">${result.overallSeverity}</div>
+            <div class="result-score">${result.totalScore} <span>/ ${result.maxPossibleScore}</span></div>
+            <div class="result-pct">${result.overallPercentage}%</div>
+        </div>
+        <div class="result-overall-right">
+            <div class="ai-insight-box">
+                <div class="ai-insight-label" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span>${t('assess.resInsight', '🤖 MindMapAI Personalized Insight')}</span>
+                    <button type="button" class="tts-btn" data-tts-insight>${t('tts.listen', '🔊 Listen')}</button>
+                </div>
+                <p id="aiInsightText">${escapeHtml(result.aiInsight)}</p>
+            </div>
+        </div>
+    </div>`;
+
+    html += `<h3 class="results-section-title">${t('assess.resBreakdown', 'Breakdown by Screening Area')}</h3><div class="category-results">`;
+    result.categories.forEach(cat => {
+        html += `
+        <div class="cat-result-card">
+            <div class="cat-result-header">
+                <span class="cat-result-icon">${cat.icon}</span>
+                <span class="cat-result-name">${escapeHtml(cat.name)}</span>
+                <span class="cat-result-sev" style="color:${cat.color}; background:${cat.color}18;">${cat.severity}</span>
+            </div>
+            <div class="cat-result-bar-wrap">
+                <div class="cat-result-bar" style="width:${cat.percentage}%; background:${cat.color}"></div>
+            </div>
+            <div class="cat-result-score">${cat.score} / ${cat.maxScore} &nbsp;•&nbsp; ${cat.percentage}%</div>
+        </div>`;
+    });
+    html += `</div>`;
+
+    html += `
+    <h3 class="results-section-title">${t('assess.resMindMap', '🗺️ Your Personalized Wellbeing Mind Map')}</h3>
+    <p style="color:var(--text-2); font-size:.9rem; margin-bottom:12px;">
+        ${t('assess.resMindMapSub', 'Interactive visual concept map linking your self-identified indicators to actionable guidance. Click any node to explore.')}
+    </p>
+    <div id="resultsMindMapCanvas" style="height: 520px; margin-bottom: 24px;"></div>`;
+
+    html += `<h3 class="results-section-title">${t('assess.resCoping', '🛠️ AI-Suggested Coping Strategies')}</h3><div class="coping-grid">`;
+    coping.forEach(s => {
+        html += `<div class="coping-card"><div class="coping-icon">${s.icon}</div><h4>${escapeHtml(s.title)}</h4><p>${escapeHtml(s.description)}</p></div>`;
+    });
+    html += `</div>`;
+
+    const isAuth = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+    html += `
+    <div class="results-actions">
+        <a href="/Assessment" class="btn btn-primary">${t('assess.resRetake', 'Take Another Assessment')}</a>
+        <a href="/MindMap" class="btn btn-secondary">${t('assess.resExplore', 'Explore Mind Map')}</a>
+        <a href="/Chat" class="btn btn-ghost">${t('assess.resTalk', '💬 Talk to MindMapAI')}</a>
+        ${isAuth
+            ? '<a href="/History" class="btn btn-ghost">🩺 History &amp; Counselor Support</a>'
+            : '<a href="/Account/Register" class="btn btn-ghost">🔐 Sign Up to Save &amp; Ask Counselor</a>'}
+        <button type="button" class="btn btn-secondary" onclick="window.print()">${t('assess.resPrint', '🖨️ Print / Save PDF Summary')}</button>
+    </div>`;
+
+    container.innerHTML = html;
+
+    // Render interactive mindmap
+    if (mindmap) {
+        setTimeout(() => {
+            try {
+                const vis = new MindMapVisualizer('resultsMindMapCanvas', {
+                    nodeWidth: 245, nodeHeight: 78,
+                    horizontalGap: 120, verticalGap: 20
+                });
+                vis.render(mindmap);
+            } catch (err) { console.error('MindMap render error', err); }
+        }, 150);
+    }
+
+    // Animate bars
+    setTimeout(() => {
+        document.querySelectorAll('.cat-result-bar').forEach(b => {
+            b.style.transition = 'width 0.8s ease';
+        });
+    }, 100);
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Selective Text-to-Speech on Assessment Questions & AI Insight
+document.addEventListener('click', (e) => {
+    const qBtn = e.target.closest('[data-tts-question]');
+    if (qBtn) {
+        const card = qBtn.closest('.question-card');
+        const bodyText = card?.querySelector('.question-body-text')?.textContent
+            || card?.querySelector('.question-text')?.textContent
+            || '';
+        window.MindMapTTS?.speak(bodyText, qBtn);
+        return;
+    }
+
+    const insightBtn = e.target.closest('[data-tts-insight]');
+    if (insightBtn) {
+        const insightText = document.getElementById('aiInsightText')?.textContent || '';
+        window.MindMapTTS?.speak(insightText, insightBtn);
+    }
+});
+
+window.addEventListener('mindmap:langchange', () => {
+    showCat(currentCat, currentPhase);
+});
+</script>
+}

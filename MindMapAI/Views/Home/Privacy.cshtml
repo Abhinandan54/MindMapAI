@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Privacy Policy";
+}
+
+<section class="resources-page">
+    <div class="container" style="max-width: 860px;">
+
+        <div class="page-header">
+            <h1>🔒 Privacy &amp; Data Protection</h1>
+            <p>How MindMapAI handles your self-assessment responses, account data, and AI interactions.</p>
+        </div>
+
+        <div class="seek-help-card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 1.2rem; margin-bottom: 10px;">1. Device-Local Data Storage</h2>
+            <p style="color: var(--text-2); font-size: .94rem;">
+                MindMapAI stores assessment history, user profiles, support resources, and consented referrals locally in
+                <code>%LOCALAPPDATA%\MindMapAI\</code> on the host machine — not in third-party tracking databases.
+                You can delete individual assessment records or clear your entire history at any time from the
+                <a asp-controller="History" asp-action="Index">History &amp; Trends</a> page.
+            </p>
+        </div>
+
+        <div class="seek-help-card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 1.2rem; margin-bottom: 10px;">2. Account Security &amp; Role Separation</h2>
+            <ul>
+                <li><strong>Password Protection:</strong> Account passwords are salted and hashed using PBKDF2-SHA256 before storage; plaintext passwords are never saved.</li>
+                <li><strong>User Isolation:</strong> Signed-in users can only view, delete, or share their own assessment history.</li>
+                <li><strong>Admin Privacy Boundary:</strong> Administrators only view <em>anonymized aggregate counts</em> (total users, severity distribution percentages, safety flag totals) and manage public helplines/account status. Admins cannot read individual user answers or AI chat logs.</li>
+                <li><strong>Consent-Based Counselor Access:</strong> Counselor accounts require Admin approval, and Counselors only see an assessment summary when you explicitly check the consent box and submit a guidance request.</li>
+            </ul>
+        </div>
+
+        <div class="seek-help-card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 1.2rem; margin-bottom: 10px;">3. Google Gemini AI Processing</h2>
+            <p style="color: var(--text-2); font-size: .94rem;">
+                When a Google Gemini API key is configured, MindMapAI sends anonymized screening patterns, scores, or your chat prompts to generate Phase 2 follow-up questions, insights, trend commentary, and companion replies.
+                Account passwords and private account records are never sent to the AI API, and you can toggle off
+                <strong>"Use latest assessment"</strong> at any time inside the <a asp-controller="Chat" asp-action="Index">AI Companion</a> sidebar.
+            </p>
+        </div>
+
+        <div class="emergency-banner" style="margin-bottom: 0;">
+            <div class="emergency-icon">⚠️</div>
+            <div>
+                <strong>Academic &amp; Medical Disclaimer</strong>
+                <p style="margin-bottom: 0;">
+                    MindMapAI is an educational self-reflection screening tool and does not provide medical diagnoses or clinical therapy.
+                    If you are experiencing severe distress or thoughts of self-harm, please visit <a asp-controller="Resources" asp-action="Index">Support Resources</a>
+                    or call <strong>112</strong>, <strong>Tele-MANAS (14416)</strong>, or <strong>AASRA (9820466627)</strong> immediately.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</section>
